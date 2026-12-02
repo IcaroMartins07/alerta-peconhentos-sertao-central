@@ -19,6 +19,7 @@ export interface HospitalRoute {
   hospitalId: string;
   distanceKm: number;
   durationMinutes: number;
+  estimated?: boolean;
 }
 export interface RouteResponse {
   routes: HospitalRoute[];

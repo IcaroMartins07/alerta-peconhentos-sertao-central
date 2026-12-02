@@ -1,67 +1,40 @@
 import type { Coordinates, HospitalRoute } from "@/types";
 import { hospitals } from "./hospitals";
-let geocodeQueue: Promise<void> = Promise.resolve();
-let lastGeocode = 0;
-const geocodes = new Map<string, Coordinates>();
+import { municipalityCoordinates } from "./municipality-coordinates";
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object";
 }
 export async function geocodeMunicipality(city: string): Promise<Coordinates> {
-  const cached = geocodes.get(city);
-  if (cached) return cached;
-  let release: () => void = () => {};
-  const previous = geocodeQueue;
-  geocodeQueue = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await previous;
-  try {
-    const secondCache = geocodes.get(city);
-    if (secondCache) return secondCache;
-    await new Promise((resolve) =>
-      setTimeout(resolve, Math.max(0, 1100 - (Date.now() - lastGeocode))),
-    );
-    lastGeocode = Date.now();
-    const params = new URLSearchParams({
-      city,
-      state: "Ceará",
-      country: "Brazil",
-      countrycodes: "br",
-      format: "json",
-      limit: "10",
-    });
-    const response = await fetch(
-      `https://nominatim.openstreetmap.org/search?${params}`,
-      {
-        headers: {
-          "User-Agent":
-            "AlertaPeconhentosSertaoCentral/1.0 (educational web app)",
-        },
-        signal: AbortSignal.timeout(10000),
-        next: { revalidate: 86400 },
-      },
-    );
-    if (!response.ok) throw new Error("Geocodificação indisponível");
-    const data: unknown = await response.json();
-    if (!Array.isArray(data)) throw new Error("Município não localizado");
-    // A geometria de municipality pode apontar para área rural longe da sede.
-    const place: unknown = data.find(
-      (item: unknown) =>
-        isRecord(item) &&
-        ["city", "town", "village"].includes(String(item.addresstype)),
-    );
-    if (!isRecord(place)) throw new Error("Sede municipal não localizada");
-    const coords = {
-      latitude: Number(place.lat),
-      longitude: Number(place.lon),
-    };
-    if (!isCearaCoordinates(coords))
-      throw new Error("Coordenadas fora da região");
-    geocodes.set(city, coords);
-    return coords;
-  } finally {
-    release();
-  }
+  const coords = (municipalityCoordinates as Record<string, Coordinates>)[city];
+  if (!coords) throw new Error("Sede municipal não localizada");
+  return coords;
+}
+export function straightLineKm(a: Coordinates, b: Coordinates): number {
+  const rad = (deg: number): number => (deg * Math.PI) / 180;
+  const dLat = rad(b.latitude - a.latitude);
+  const dLon = rad(b.longitude - a.longitude);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(rad(a.latitude)) * Math.cos(rad(b.latitude)) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+// Sem o serviço de rotas, estima pela linha reta com fator de 1,3 para as
+// curvas das estradas e 60 km/h de média. É só uma referência.
+export function estimateRoutes(
+  origin: Coordinates,
+  located: { id: string; coordinates: Coordinates }[],
+): HospitalRoute[] {
+  return located
+    .map((h) => {
+      const km = straightLineKm(origin, h.coordinates) * 1.3;
+      return {
+        hospitalId: h.id,
+        distanceKm: Math.round(km * 10) / 10,
+        durationMinutes: Math.max(1, Math.round((km / 60) * 60)),
+        estimated: true,
+      };
+    })
+    .sort((a, b) => a.distanceKm - b.distanceKm);
 }
 export function isCearaCoordinates(coords: Coordinates): boolean {
   return (
@@ -80,6 +53,19 @@ export async function calculateRoutes(
     (hospital): hospital is typeof hospital & { coordinates: Coordinates } =>
       !!hospital.coordinates,
   );
+  try {
+    return await osrmRoutes(origin, located);
+  } catch {
+    return estimateRoutes(
+      origin,
+      located.map((h) => ({ id: h.id, coordinates: h.coordinates })),
+    );
+  }
+}
+async function osrmRoutes(
+  origin: Coordinates,
+  located: { id: string; coordinates: Coordinates }[],
+): Promise<HospitalRoute[]> {
   const points = [origin, ...located.map((h) => h.coordinates)]
     .map((c) => `${c.longitude},${c.latitude}`)
     .join(";");

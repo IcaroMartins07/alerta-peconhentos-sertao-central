@@ -63,7 +63,7 @@ export function answerFromGuide(question: string): AssistantReply {
     };
   return {
     mode: "guide",
-    text: "O guia local não tem uma resposta específica para essa pergunta. O assistente com IA está indisponível no momento. Posso consultar orientações sobre cobras, aranhas, escorpiões, prevenção e primeiros socorros.",
+    text: "O guia local não tem uma resposta específica para essa pergunta. O assistente com IA está indisponível no momento. Posso consultar orientações sobre cobras, aranhas, escorpiões, prevenção, primeiros socorros e o hospital mais próximo (diga seu município).",
     sources: [],
   };
 }

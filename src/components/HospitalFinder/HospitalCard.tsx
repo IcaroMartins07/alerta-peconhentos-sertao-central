@@ -71,7 +71,7 @@ export function HospitalCard({
         <Box sx={s.route}>
           <span>
             <Route size={16} />
-            {route.distanceKm.toLocaleString("pt-BR")} km
+            {route.estimated ? "≈ " : ""}{route.distanceKm.toLocaleString("pt-BR")} km
           </span>
           <span>
             <Clock size={16} />~{route.durationMinutes} min de carro

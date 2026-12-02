@@ -21,6 +21,7 @@ const suggestedQuestions = [
   "Quais são os sintomas de uma picada de escorpião?",
   "Como evitar escorpiões dentro de casa?",
   "Picada de aranha: o que fazer?",
+  "Qual o hospital mais próximo de mim?",
 ];
 
 export function ChatPanel(): React.JSX.Element {

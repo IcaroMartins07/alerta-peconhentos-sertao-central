@@ -19,6 +19,7 @@ import { assistantErrorResponse } from "@/lib/server/assistant-response";
 import { answerFromGuide } from "@/lib/assistant-guide";
 import { isUnsafeInput, SCOPE_REFUSAL } from "@/lib/assistant-policy";
 import { askGemini } from "@/lib/server/gemini";
+import { hospitalAnswer } from "@/lib/hospital-intent";
 export const maxDuration = 70;
 export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
@@ -40,6 +41,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       async (signal) => {
         if (isUnsafeInput(input.message))
           return { mode: "guide" as const, text: SCOPE_REFUSAL, sources: [] };
+        const hospital = await hospitalAnswer(input.message, input.history);
+        if (hospital) return hospital;
         if (!assistantConfigured()) return answerFromGuide(input.message);
         const key = privateCacheKey(visitor.id, input.message, input.history);
         const cached: unknown = await cacheGet(key);
