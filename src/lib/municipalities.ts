@@ -1,0 +1,25 @@
+// Recorte de 21 municípios do projeto: macrorregião histórica citada pela UECE.
+// Não equivale à regionalização de saúde atual. Ver fontes na página Sobre.
+export const municipalities = [
+  "Banabuiú",
+  "Boa Viagem",
+  "Canindé",
+  "Caridade",
+  "Choró",
+  "Deputado Irapuan Pinheiro",
+  "General Sampaio",
+  "Ibaretama",
+  "Ibicuitinga",
+  "Itatira",
+  "Madalena",
+  "Milhã",
+  "Mombaça",
+  "Paramoti",
+  "Pedra Branca",
+  "Piquet Carneiro",
+  "Quixadá",
+  "Quixeramobim",
+  "Santa Quitéria",
+  "Senador Pompeu",
+  "Solonópole",
+] as const;

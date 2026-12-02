@@ -1,0 +1,58 @@
+import type { SxProps, Theme } from "@mui/material/styles";
+export const stepStyles = {
+  grid: {
+    display: "grid",
+    gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(4, 1fr)" },
+    gap: 1.5,
+  },
+  card: {
+    position: "relative",
+    p: { xs: 2, lg: 2.2 },
+    border: "1px solid #dce8df",
+    borderRadius: 3,
+    bgcolor: "#fff",
+    display: "flex",
+    flexDirection: "column",
+    minHeight: { xs: 224, md: 234 },
+    "&:after": {
+      content: '""',
+      width: 32,
+      height: 3,
+      bgcolor: "#e7ba3a",
+      mt: "auto",
+      borderRadius: 3,
+    },
+  },
+  icons: {
+    display: "flex",
+    alignItems: "center",
+    gap: 2,
+    mb: 2,
+    color: "primary.main",
+  },
+  number: {
+    display: "grid",
+    placeItems: "center",
+    width: 34,
+    height: 34,
+    borderRadius: "50%",
+    bgcolor: "#f6cf5b",
+    color: "#283c2c",
+    fontWeight: 900,
+    fontSize: "1.2rem",
+    flexShrink: 0,
+  },
+  title: {
+    fontSize: { xs: "0.95rem", lg: "1rem" },
+    fontWeight: 850,
+    lineHeight: 1.35,
+    mb: 1.5,
+    minHeight: { sm: 44 },
+  },
+  text: {
+    fontSize: "0.82rem",
+    color: "text.secondary",
+    lineHeight: 1.6,
+    mb: 2,
+  },
+} satisfies Record<string, SxProps<Theme>>;

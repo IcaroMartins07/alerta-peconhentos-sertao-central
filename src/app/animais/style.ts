@@ -1,0 +1,73 @@
+import type { SxProps, Theme } from "@mui/material/styles";
+import { shellStyles } from "@/components/AppShell/style";
+export const catalogStyles = {
+  main: shellStyles.main,
+  filters: { mb: 3, display: "flex", flexDirection: "column", gap: 2 },
+  categories: {
+    display: "flex",
+    gap: 1,
+    overflowX: "auto",
+    pb: 1,
+    scrollbarWidth: "thin",
+    maxWidth: "100%",
+  },
+  grid: {
+    display: "grid",
+    gridTemplateColumns: {
+      xs: "1fr",
+      sm: "repeat(2,minmax(0,1fr))",
+      lg: "repeat(3,minmax(0,1fr))",
+    },
+    gap: { xs: 2, md: 2.5 },
+  },
+  card: {
+    display: "flex",
+    flexDirection: "column",
+    border: "1px solid #e1e7e2",
+    borderRadius: "16px",
+    overflow: "hidden",
+    transition: "border-color 160ms ease, box-shadow 160ms ease",
+    "&:hover": { borderColor: "#a4b7a9", boxShadow: "0 8px 28px #20372a0a" },
+  },
+  image: {
+    position: "relative",
+    height: { xs: 190, sm: 180, md: 200 },
+    bgcolor: "#f1f3ee",
+    overflow: "hidden",
+    "& > svg": { p: 2 },
+  },
+  groupLabel: {
+    position: "absolute",
+    left: 12,
+    bottom: 12,
+    bgcolor: "#ffffffed",
+    borderRadius: 4,
+    px: 1.3,
+    py: 0.4,
+    fontSize: ".65rem",
+    fontWeight: 800,
+  },
+  cardBody: { display: "flex", flexDirection: "column", p: 2.5, flex: 1 },
+  photoNote: {
+    fontSize: ".75rem",
+    lineHeight: 1.5,
+    color: "#75551a",
+    bgcolor: "#fff9eb",
+    borderRadius: 1.5,
+    px: 1.25,
+    py: 1,
+    mb: 1.5,
+  },
+  detail: {
+    p: { xs: 2.5, md: 4 },
+    border: "1px solid #ccdcd0",
+    borderRadius: "16px",
+    bgcolor: "#fcfdfb",
+  },
+  detailGrid: {
+    display: "grid",
+    gridTemplateColumns: { xs: "1fr", md: ".8fr 1.2fr" },
+    gap: 3,
+  },
+  footnote: { mt: 4, pt: 3, borderTop: "1px solid #e1e7e2" },
+} satisfies Record<string, SxProps<Theme>>;

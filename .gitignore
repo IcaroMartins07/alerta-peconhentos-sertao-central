@@ -1,0 +1,36 @@
+# Dependências instaladas pelo npm. O package-lock.json deve ser versionado.
+/node_modules/
+
+# Credenciais e configuração privada. Somente o modelo público pode subir ao Git.
+.env*
+!.env.example
+
+# Arquivos gerados pelo Next.js durante desenvolvimento e compilação.
+/.next/
+/out/
+/next-env.d.ts
+
+# Cache incremental do TypeScript; pode ser recriado pela checagem de tipos.
+*.tsbuildinfo
+
+# Logs locais de execução e diagnóstico.
+*.log
+
+# Capturas, relatórios e materiais temporários de verificação; não fazem parte do app.
+/output/
+/tmp/
+/temp/
+/.playwright-cli/
+
+# Cache do Python e do Ruff, usados na manutenção do gerador de PDF.
+__pycache__/
+*.py[cod]
+.ruff_cache/
+
+# Arquivos criados automaticamente pelo Windows e pelo macOS.
+Thumbs.db
+desktop.ini
+.DS_Store
+
+.vercel
+.env*
