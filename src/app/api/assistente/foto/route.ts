@@ -5,7 +5,8 @@ import { visitorFor, setVisitorCookie } from "@/lib/server/visitor";
 import { runExclusive } from "@/lib/server/assistant-session";
 import { assistantConfigured } from "@/lib/server/assistant-config";
 import {
-  redisClient,
+  cacheGet,
+  cacheSet,
   reserveBudget,
   privateCacheKey,
   remainingBudget,
@@ -76,7 +77,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       request.signal,
       async (signal) => {
         const key = privateCacheKey(visitor.id, question.data, [], optimized);
-        const cached: unknown = await redisClient().get(key);
+        const cached: unknown = await cacheGet(key);
         const cache = assistantReplySchema.safeParse(cached);
         if (cache.success)
           return {
@@ -91,7 +92,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           question.data,
         );
         signal.throwIfAborted();
-        await redisClient().set(key, result, { ex: 86400 });
+        await cacheSet(key, result);
         return { ...result, quotas };
       },
     );

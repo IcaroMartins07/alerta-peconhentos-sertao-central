@@ -4,7 +4,8 @@ import { visitorFor, setVisitorCookie } from "@/lib/server/visitor";
 import { runExclusive } from "@/lib/server/assistant-session";
 import { assistantConfigured } from "@/lib/server/assistant-config";
 import {
-  redisClient,
+  cacheGet,
+  cacheSet,
   reserveBudget,
   privateCacheKey,
   remainingBudget,
@@ -41,7 +42,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           return { mode: "guide" as const, text: SCOPE_REFUSAL, sources: [] };
         if (!assistantConfigured()) return answerFromGuide(input.message);
         const key = privateCacheKey(visitor.id, input.message, input.history);
-        const cached: unknown = await redisClient().get(key);
+        const cached: unknown = await cacheGet(key);
         const cache = assistantReplySchema.safeParse(cached);
         if (cache.success)
           return {
@@ -52,7 +53,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         const quotas = await reserveBudget(visitor.id, "text");
         const result = await askGemini(input, signal);
         signal.throwIfAborted();
-        await redisClient().set(key, result, { ex: 86400 });
+        await cacheSet(key, result);
         return { ...result, quotas };
       },
     );

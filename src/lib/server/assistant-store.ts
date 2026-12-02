@@ -2,7 +2,11 @@ import { Redis } from "@upstash/redis";
 import { Ratelimit } from "@upstash/ratelimit";
 import { createHash, randomUUID } from "node:crypto";
 import { AssistantError } from "./assistant-http";
-import { DEFAULT_GEMINI_MODEL, intSetting } from "./assistant-config";
+import {
+  DEFAULT_GEMINI_MODEL,
+  intSetting,
+  persistentStoreConfigured,
+} from "./assistant-config";
 import { POLICY_VERSION } from "../assistant-policy";
 import type { Quotas } from "@/schemas/assistant";
 export const RESERVE_QUOTA_SCRIPT = `
@@ -21,6 +25,96 @@ for i=1,cost do redis.call('ZADD', KEYS[3], now, ARGV[5] .. ':' .. i) end; redis
 return 0`;
 export const OWN_LEASE_SCRIPT = `local owner = redis.call('GET', KEYS[1]); if owner and owner ~= ARGV[1] then return 0 end; redis.call('SET', KEYS[1], ARGV[1], 'EX', 120); return 1`;
 const RELEASE_SCRIPT = `if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end; return 0`;
+// Armazenamento em memória, usado quando o Redis não está configurado.
+// Em ambiente serverless cada instância tem sua própria memória: os limites
+// valem por instância e reiniciam quando ela é reciclada.
+interface MemoryStore {
+  cache: Map<string, { value: unknown; expires: number }>;
+  quota: Map<string, number>;
+  minute: Map<string, number[]>;
+}
+const memoryGlobal = globalThis as typeof globalThis & {
+  apAssistantMemory?: MemoryStore;
+};
+const memory = (memoryGlobal.apAssistantMemory ??= {
+  cache: new Map(),
+  quota: new Map(),
+  minute: new Map(),
+});
+const MEMORY_CACHE_MAX = 200;
+export async function cacheGet(key: string): Promise<unknown> {
+  if (persistentStoreConfigured()) return redisClient().get(key);
+  const hit = memory.cache.get(key);
+  if (!hit) return null;
+  if (hit.expires < Date.now()) {
+    memory.cache.delete(key);
+    return null;
+  }
+  return hit.value;
+}
+export async function cacheSet(key: string, value: unknown): Promise<void> {
+  if (persistentStoreConfigured()) {
+    await redisClient().set(key, value, { ex: 86400 });
+    return;
+  }
+  const now = Date.now();
+  for (const [k, v] of memory.cache)
+    if (v.expires < now) memory.cache.delete(k);
+  while (memory.cache.size >= MEMORY_CACHE_MAX) {
+    const oldest = memory.cache.keys().next().value;
+    if (oldest === undefined) break;
+    memory.cache.delete(oldest);
+  }
+  memory.cache.set(key, { value, expires: now + 86400000 });
+}
+function recent(name: string, now: number): number[] {
+  const list = (memory.minute.get(name) ?? []).filter((t: number) => t > now - 60000);
+  memory.minute.set(name, list);
+  return list;
+}
+function reserveBudgetInMemory(visitor: string, kind: "text" | "photo"): void {
+  const now = Date.now();
+  const day = dayKey();
+  for (const key of memory.quota.keys())
+    if (!key.includes(day)) memory.quota.delete(key);
+  const visitorRecent = recent(`v:${visitor}`, now);
+  if (
+    visitorRecent.length >=
+    Math.max(1, intSetting("AI_REQUESTS_PER_MINUTE", 3, 3))
+  )
+    throw new AssistantError(
+      429,
+      "MINUTE_LIMIT",
+      "Aguarde um minuto antes de enviar outra mensagem.",
+    );
+  const cap =
+    kind === "photo"
+      ? intSetting("AI_PHOTOS_PER_DAY", 2)
+      : intSetting("AI_TEXT_PER_DAY", 5);
+  const userKey = `ap:quota:${visitor}:${day}:${kind}`;
+  const globalKey = `ap:global:${day}`;
+  if ((memory.quota.get(userKey) ?? 0) >= cap)
+    throw new AssistantError(
+      429,
+      "DAILY_LIMIT",
+      "Você atingiu seu limite diário de utilização da IA. Tente novamente amanhã.",
+    );
+  const globalRecent = recent("global", now);
+  if (
+    (memory.quota.get(globalKey) ?? 0) + 1 >
+      intSetting("AI_GLOBAL_CALLS_PER_DAY", 0) ||
+    globalRecent.length + 1 > intSetting("AI_GLOBAL_CALLS_PER_MINUTE", 3, 3)
+  )
+    throw new AssistantError(
+      429,
+      "GLOBAL_LIMIT",
+      "O assistente atingiu o limite de utilização disponível no momento. Tente novamente mais tarde.",
+    );
+  memory.quota.set(userKey, (memory.quota.get(userKey) ?? 0) + 1);
+  memory.quota.set(globalKey, (memory.quota.get(globalKey) ?? 0) + 1);
+  visitorRecent.push(now);
+  globalRecent.push(now);
+}
 let client: Redis | undefined;
 export function redisClient(): Redis {
   if (
@@ -89,6 +183,10 @@ export async function reserveBudget(
   visitor: string,
   kind: "text" | "photo",
 ): Promise<Quotas> {
+  if (!persistentStoreConfigured()) {
+    reserveBudgetInMemory(visitor, kind);
+    return remainingBudget(visitor);
+  }
   const redis = redisClient();
   const limiter = new Ratelimit({
     redis,
@@ -148,6 +246,19 @@ export async function reserveBudget(
 }
 export async function remainingBudget(visitor: string): Promise<Quotas> {
   const day = dayKey();
+  if (!persistentStoreConfigured())
+    return {
+      textRemaining: Math.max(
+        0,
+        intSetting("AI_TEXT_PER_DAY", 5) -
+          (memory.quota.get(`ap:quota:${visitor}:${day}:text`) ?? 0),
+      ),
+      photoRemaining: Math.max(
+        0,
+        intSetting("AI_PHOTOS_PER_DAY", 2) -
+          (memory.quota.get(`ap:quota:${visitor}:${day}:photo`) ?? 0),
+      ),
+    };
   const counts = await redisClient().mget<number[]>(
     `ap:quota:${visitor}:${day}:text`,
     `ap:quota:${visitor}:${day}:photo`,

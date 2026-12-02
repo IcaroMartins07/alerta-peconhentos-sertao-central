@@ -1,5 +1,7 @@
 import { AssistantError } from "./assistant-http";
-import { assistantConfigured } from "./assistant-config";
+import { assistantConfigured, persistentStoreConfigured } from "./assistant-config";
+const usesRedis = (): boolean =>
+  assistantConfigured() && persistentStoreConfigured();
 import {
   acquirePersistentLease,
   releasePersistentLease,
@@ -26,7 +28,7 @@ export async function acquireSession(
   visitor: string,
   tabId: string,
 ): Promise<void> {
-  if (assistantConfigured()) {
+  if (usesRedis()) {
     await acquirePersistentLease(visitor, tabId);
     return;
   }
@@ -46,7 +48,7 @@ export async function endSession(
   visitor: string,
   tabId: string,
 ): Promise<void> {
-  if (assistantConfigured()) {
+  if (usesRedis()) {
     await releasePersistentLease(visitor, tabId);
   }
   if (state.leases.get(visitor)?.tabId === tabId) state.leases.delete(visitor);
@@ -81,7 +83,7 @@ export async function runExclusive<T>(
   state.jobs.set(visitor, job);
   let persistent = false;
   try {
-    if (assistantConfigured()) {
+    if (usesRedis()) {
       await reserveJob(visitor, jobId);
       persistent = true;
     }

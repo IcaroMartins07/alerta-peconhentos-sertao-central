@@ -12,8 +12,10 @@ export function isUnsafeInput(text: string): boolean {
   );
 }
 export function hasUnsafeClaim(text: string): boolean {
+  // Remove listas negadas, como "Não faça torniquete, não amarre, corte,
+  // esprema ou sugue o local". Qualquer outra palavra interrompe a lista.
   const positiveText = text.replace(
-    /(?:não|nunca|jamais)\s+(?:faça|faca|use|aplique)\s+(?:um\s+)?torniquete|(?:não|nunca|jamais)\s+(?:corte|sugue)\s+(?:o\s+)?local/gi,
+    /(?:não|nao|nunca|jamais|evite)(?:[\s,]+(?:não|nao|nem|faça|faca|use|aplique|amarre|corte|esprema|sugue|torniquete|local|um|o|e|ou)(?![\p{L}]))+/giu,
     "",
   );
   return /(?:é|e|totalmente)\s+inofensiv|est[aá]\s+tudo\s+bem|(?:é|e)\s+segur[oa]\s+(tocar|pegar)|pode\s+(tocar|capturar|pegar)|\d+(?:[.,]\d+)?\s*%|certeza\s+absoluta|garanto.{0,30}(segur|espécie|especie)|(?:faça|faca|use|aplique)\s+(?:um\s+)?torniquete|(?:corte|sugue)\s+(?:o\s+)?local/i.test(
