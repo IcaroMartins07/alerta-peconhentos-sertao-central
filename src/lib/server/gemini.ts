@@ -11,6 +11,7 @@ import {
   hasUnsafeClaim,
   normalizeAnalysis,
   SCOPE_REFUSAL,
+  leaksInstructions,
 } from "../assistant-policy";
 import { DEFAULT_GEMINI_MODEL } from "./assistant-config";
 import {
@@ -80,7 +81,7 @@ export async function askGemini(
   );
   const parsed = localChatSchema.safeParse(result);
   if (!parsed.success) throw new AssistantError(502, "FORMAT", "Não foi possível validar a resposta. Tente novamente.");
-  if (!parsed.data.dentroDoTema || hasUnsafeClaim(parsed.data.resposta)) return { mode: "ai", text: SCOPE_REFUSAL, sources: [] };
+  if (!parsed.data.dentroDoTema || hasUnsafeClaim(parsed.data.resposta) || leaksInstructions(parsed.data.resposta)) return { mode: "ai", text: SCOPE_REFUSAL, sources: [] };
   const sources = referencesFromKnowledge(parsed.data.fontes, entries);
   if (!sources.length) return {
     mode: "ai", text: "O guia local não tem informações suficientes para responder essa pergunta. Não faço pesquisa web em tempo real. Após uma picada, procure atendimento e ligue 192.", sources: [],

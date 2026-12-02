@@ -2,6 +2,7 @@ import { animalCatalog } from "../animal-catalog";
 import { animals, faqs, firstAidSteps } from "../guidance";
 import { isTrustedSource } from "../assistant-policy";
 import { sources } from "../sources";
+import { emergencyChecklist } from "../emergency-intent";
 import type { SourceReference } from "@/schemas/assistant";
 
 export interface KnowledgeEntry {
@@ -45,6 +46,11 @@ export function knowledgeForChat(question: string): KnowledgeEntry[] {
     {
       id: "primeiros-cuidados",
       content: JSON.stringify(firstAidSteps.map(({ title, text }) => ({ title, text }))),
+      sources: [{ title: "Secretaria da Saúde · primeiros cuidados", url: sources.firstAid }],
+    },
+    {
+      id: "passo-a-passo-emergencia",
+      content: emergencyChecklist("outro"),
       sources: [{ title: "Secretaria da Saúde · primeiros cuidados", url: sources.firstAid }],
     },
     {

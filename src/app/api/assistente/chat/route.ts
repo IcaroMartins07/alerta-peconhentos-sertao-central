@@ -39,7 +39,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       input.jobId,
       request.signal,
       async (signal) => {
-        if (isUnsafeInput(input.message))
+        if (
+          isUnsafeInput(input.message) ||
+          input.history.some((item) => isUnsafeInput(item.text))
+        )
           return { mode: "guide" as const, text: SCOPE_REFUSAL, sources: [] };
         const hospital = await hospitalAnswer(input.message, input.history);
         if (hospital) return hospital;

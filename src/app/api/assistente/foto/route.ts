@@ -22,7 +22,7 @@ import {
   MAX_PHOTO_BYTES,
 } from "@/lib/server/image-processing";
 import { analyzeWithGemini } from "@/lib/server/gemini";
-import { isUnsafeInput } from "@/lib/assistant-policy";
+import { isUnsafeInput, SCOPE_REFUSAL } from "@/lib/assistant-policy";
 export const maxDuration = 70;
 export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
@@ -57,7 +57,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       throw new AssistantError(
         400,
         "INPUT",
-        "Envie somente dúvidas educativas sobre animais.",
+        SCOPE_REFUSAL,
       );
     const optimized = await optimizeAnimalPhoto(
       file,
